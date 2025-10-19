@@ -81,7 +81,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # 1. Archivos Estáticos (CSS, JS) y Plantillas Excel
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
 PLANTILLAS_ROOT = BASE_DIR / 'plantillas'
 
 # 2. Archivos de Usuario (Excels, QRs, Fotos)
