@@ -17,6 +17,13 @@ def get_foto_upload_path(instance, filename):
     item_folder = f"ITEM-{instance.item.numero_item}"
     return os.path.join(orden_folder, item_folder, filename)
 
+class Tag(models.Model):
+    """Modelo para las etiquetas de las órdenes"""
+    nombre = models.CharField(max_length=50, unique=True)
+
+    def __str__(self):
+        return self.nombre
+
 class Orden(models.Model):
     """Modelo principal para las órdenes de certificación"""
 
@@ -42,6 +49,7 @@ class Orden(models.Model):
     )
     fecha_creacion = models.DateTimeField(auto_now_add=True, db_index=True)
     fecha_cierre = models.DateTimeField(blank=True, null=True)
+    tags = models.ManyToManyField(Tag, blank=True)
     
     class Meta:
         ordering = ['-fecha_creacion']
@@ -153,7 +161,7 @@ class Item(models.Model):
     componentes_set = models.CharField(max_length=255, blank=True, null=True)
     
     # Campos para gemas
-    gema_principal = models.CharField(max_length=100, blank=True, null=True)
+    gema_principal = models.CharField(max_length=255, blank=True, null=True)
     forma_gema = models.CharField(max_length=100, default='Ninguno')
     peso_gema = models.DecimalField(
         max_digits=7,
@@ -317,6 +325,16 @@ class Item(models.Model):
         if self.peso_gema is not None and self.peso_gema <= 0:
             raise ValidationError("El peso de la gema debe ser positivo")
 
+class PiedraDecorativa(models.Model):
+    """Modelo para las piedras decorativas de un ítem"""
+    item = models.ForeignKey(Item, related_name='piedras_decorativas', on_delete=models.CASCADE)
+    tipo_piedra = models.CharField(max_length=100)
+    peso = models.DecimalField(max_digits=7, decimal_places=2)
+    cantidad = models.PositiveIntegerField()
+    color = models.CharField(max_length=50, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.cantidad} x {self.tipo_piedra} ({self.peso} cts) para {self.item}"
 
 
 class FotoItem(models.Model):
