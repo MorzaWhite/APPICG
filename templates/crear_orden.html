@@ -1,203 +1,394 @@
 {% extends "base.html" %}
+{% load static %}
+
+{% block page_styles %}
+<link rel="stylesheet" href="{% static 'css/custom.css' %}">
+{% endblock %}
 
 {% block content %}
-<h1 class="mb-4">Crear Nueva Orden de Certificación</h1>
-<form method="POST" action="{% url 'crear_orden' %}">
-    {% csrf_token %}
-    <div class="card">
-        <div class="card-body">
-            <div class="mb-3">
-                {{ form.numero_orden_facturacion.label_tag }}
-                {{ form.numero_orden_facturacion }}
-                {% if form.numero_orden_facturacion.errors %}<div class="alert alert-danger p-2 mt-2">{{ form.numero_orden_facturacion.errors|first }}</div>{% endif %}
-            </div>
-
-            <hr>
-            <h5 class="card-title">Ítems de la Orden</h5>
-            <div id="items-container">
-                {% include 'partials/item_form_row.html' %}
-            </div>
-            <button type="button" id="add-item" class="btn btn-secondary mt-2">Añadir Otro Ítem</button>
-
-            <hr class="mt-4">
-
-            <div class="row mt-4">
-                <div class="col-md-6">
-                    <label for="fecha_entrega_manual" class="form-label">Fecha de Entrega Personalizada (Opcional)</label>
-                    <input type="datetime-local" id="fecha_entrega_manual" name="fecha_entrega_manual" class="form-control">
-                    <div class="form-text">Si se deja en blanco, se calculará automáticamente.</div>
+<div class="container mt-5">
+    <form method="POST" action="{% url 'crear_orden' %}" id="main-order-form">
+        {% csrf_token %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h1 class="mb-4">Crear Nueva Orden</h1>
+                <div class="mb-3">
+                    {{ form.numero_orden_facturacion.label_tag }}
+                    {{ form.numero_orden_facturacion }}
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Fecha de Entrega Sugerida</label>
-                    <div id="fecha-sugerida-container" class="border p-2 rounded bg-light">
-                        <span id="fecha-sugerida-texto">Calculando...</span>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Ítems de la Orden</h5>
+                <div id="items-summary-container" class="mt-3">
+                    <!-- Item summaries will be added here -->
+                </div>
+                <div id="hidden-inputs-container">
+                    <!-- Hidden inputs for each item will be added here -->
+                </div>
+                <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                    <i class="fas fa-plus"></i> Añadir Ítem
+                </button>
+            </div>
+            <div class="card-footer">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label for="fecha_entrega_manual" class="form-label">Fecha de Entrega Personalizada (Opcional)</label>
+                        <input type="datetime-local" id="fecha_entrega_manual" name="fecha_entrega_manual" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Fecha de Entrega Sugerida</label>
+                        <div id="fecha-sugerida-container" class="border p-2 rounded bg-light">
+                            <span id="fecha-sugerida-texto">Calculando...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-success">Crear Orden</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="addItemModal" tabindex="-1" aria-labelledby="addItemModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addItemModalLabel">Añadir Nuevo Ítem</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Progress Bar -->
+                <div class="progress mb-4" style="height: 20px;">
+                    <div id="progress-bar" class="progress-bar" role="progressbar" style="width: 16.66%;" aria-valuenow="16.66" aria-valuemin="0" aria-valuemax="100">Paso 1 de 6</div>
+                </div>
+
+                <div id="item-wizard">
+                    <!-- Step 1: Certificate Type -->
+                    <div class="step-card active" id="step-1">
+                        <h5 class="text-center">Paso 1: Elige el tipo de certificado</h5>
+                        <div class="row mt-4">
+                             <div class="col-md-6 mb-3">
+                                    <div class="card certificate-card text-center" data-value="GC_SENCILLA">
+                                        <div class="card-body">
+                                            <i class="fas fa-gem fa-2x mb-2"></i>
+                                            <h6 class="card-subtitle mb-2 text-muted">GC Sencilla</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card certificate-card text-center" data-value="GC_COMPLETA">
+                                        <div class="card-body">
+                                            <i class="fas fa-certificate fa-2x mb-2"></i>
+                                            <h6 class="card-subtitle mb-2 text-muted">GC Completa</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card certificate-card text-center" data-value="ESCRITO">
+                                        <div class="card-body">
+                                            <i class="fas fa-file-alt fa-2x mb-2"></i>
+                                            <h6 class="card-subtitle mb-2 text-muted">Escrito</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card certificate-card text-center" data-value="DIAMANTE">
+                                        <div class="card-body">
+                                            <i class="fas fa-diamond fa-2x mb-2"></i>
+                                            <h6 class="card-subtitle mb-2 text-muted">Diamante</h6>
+                                        </div>
+                                    </div>
+                                </div>
+                        </div>
+                        <input type="hidden" id="tipo_certificado_modal">
+                    </div>
+
+                    <!-- Step 2: What is it? -->
+                    <div class="step-card" id="step-2">
+                        <h5 class="text-center">Paso 2: ¿Qué es?</h5>
+                        <div class="d-grid gap-2 col-6 mx-auto mt-4">
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="PIEDRA">Piedra(s) Suelta(s)</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="JOYA">Joya</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="LOTE">Lote</button>
+                        </div>
+                        <input type="hidden" id="que_es_modal">
+                        <div class="mt-4 text-center">
+                            <button type="button" class="btn btn-light prev-step">Anterior</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Type of Jewel -->
+                    <div class="step-card" id="step-3">
+                        <h5 class="text-center">Paso 3: Tipo de Joya</h5>
+                        <div class="d-grid gap-2 col-6 mx-auto mt-4">
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="ANILLO">Anillo</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="DIJE">Dije</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="TOPOS">Topos</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="PULSERA">Pulsera</button>
+                            <button type="button" class="btn btn-outline-primary btn-lg" data-value="SET">Set</button>
+                        </div>
+                        <input type="hidden" id="tipo_joya_modal">
+                        <div class="mt-4 text-center">
+                            <button type="button" class="btn btn-light prev-step">Anterior</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Main Gemstone -->
+                    <div class="step-card" id="step-4">
+                         <h5 class="text-center">Paso 4: Gema Principal</h5>
+                            <div class="mb-3">
+                                <label for="gema_principal" class="form-label">Selecciona la gema principal</label>
+                                <select class="form-select" id="gema_principal_modal">
+                                    {% for gema in gemas_principales %}
+                                        <option value="{{ gema }}">{{ gema }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mt-4 d-flex justify-content-between">
+                                <button type="button" class="btn btn-light prev-step">Anterior</button>
+                                <button type="button" class="btn btn-primary next-step">Siguiente</button>
+                            </div>
+                    </div>
+
+                    <!-- Step 5: Quantity -->
+                    <div class="step-card" id="step-5">
+                        <h5 class="text-center">Paso 5: Cantidad</h5>
+                         <div class="mb-3">
+                                <label for="cantidad_gemas" class="form-label">Cantidad de gemas</label>
+                                <input type="number" class="form-control" id="cantidad_gemas_modal" value="1" min="1">
+                         </div>
+                        <div class="mt-4 d-flex justify-content-between">
+                            <button type="button" class="btn btn-light prev-step">Anterior</button>
+                            <button type="button" class="btn btn-primary next-step">Siguiente</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 6: Details -->
+                    <div class="step-card" id="step-6">
+                        <h5 class="text-center">Paso 6: Detalles Finales</h5>
+                        <div class="mb-3">
+                            <label for="metal" class="form-label">Metal (si es joya)</label>
+                            <select class="form-select" id="metal_modal">
+                                <option value="">Seleccione...</option>
+                                <option value="ORO">Oro</option>
+                                <option value="PLATA">Plata</option>
+                                <option value="ORO_BLANCO">Oro Blanco</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="forma_gema" class="form-label">Forma de la Gema</label>
+                            <select class="form-select" id="forma_gema_modal">
+                                {% for forma in formas_gema %}
+                                    <option value="{{ forma }}">{{ forma }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="peso_gema" class="form-label">Peso Gema (cts)</label>
+                            <input type="text" class="form-control" id="peso_gema_modal" placeholder="Ej: 1.25">
+                        </div>
+                        <div class="mb-3">
+                            <label for="comentarios" class="form-label">Comentarios</label>
+                            <textarea class="form-control" id="comentarios_modal" rows="3"></textarea>
+                        </div>
+                        <div class="mt-4 d-flex justify-content-between">
+                            <button type="button" class="btn btn-light prev-step">Anterior</button>
+                            <button type="button" class="btn btn-success" id="add-item-to-order">Añadir Ítem a la Orden</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="card-footer text-end">
-            <a href="{% url 'dashboard' %}" class="btn btn-light">Cancelar</a>
-            <button type="submit" class="btn btn-primary">Crear Orden</button>
-        </div>
     </div>
-</form>
-
-<template id="item-template">
-    {% include 'partials/item_form_row.html' %}
-</template>
+</div>
 {% endblock %}
 
-
-<!-- Este único bloque de script contiene toda la lógica necesaria -->
 {% block page_scripts %}
 <script>
-$(document).ready(function() {
-    const itemsContainer = $('#items-container');
+document.addEventListener('DOMContentLoaded', function() {
+    let currentStep = 1;
+    const totalSteps = 6;
+    const progressBar = document.getElementById('progress-bar');
+    const itemWizard = document.getElementById('item-wizard');
+    let items = [];
 
-    function initializeItemBlock(itemBlock) {
-        const $itemBlock = $(itemBlock);
-
-        $itemBlock.find('.gema-select, .forma-gema-select').select2({ width: '100%' });
-
-        function updateVisibility() {
-            const queEs = $itemBlock.find('.item-category-select').val();
-            const tipoCert = $itemBlock.find('.tipo-certificado-select').val();
-            const tipoJoya = $itemBlock.find('.tipo-joya-select').val();
-            const isRefCodeType = ['VERBAL_A_GC', 'REIMPRESION'].includes(queEs);
-
-            // Contenedores
-            const $gemaContainer = $itemBlock.find('.gema-principal-container');
-            const $codigoContainer = $itemBlock.find('.codigo-referencia-container');
-            const $detallesContainer = $itemBlock.find('.detalles-container');
-            const $joyaFields = $itemBlock.find('.joya-fields');
-            const $setComponents = $itemBlock.find('.set-components-container');
-            const $gcContainer = $itemBlock.find('.gc-cantidad');
-            const $escritoContainer = $itemBlock.find('.escrito-cantidad');
-            const $diamanteContainer = $itemBlock.find('.diamante-cantidad');
-            const $variosContainer = $itemBlock.find('.varios-cantidad-container');
-
-            // --- Lógica de Visibilidad ---
-            $gemaContainer.toggle(!isRefCodeType);
-            $codigoContainer.toggle(isRefCodeType);
-            $detallesContainer.toggle(!isRefCodeType);
-
-            if (!isRefCodeType) {
-                // Ocultar todos los condicionales por defecto
-                $joyaFields.hide();
-                $setComponents.hide();
-                $gcContainer.hide();
-                $escritoContainer.hide();
-                $diamanteContainer.hide();
-                $variosContainer.hide();
-
-                // Mostrar campos de Joya
-                if (queEs === 'JOYA') {
-                    $joyaFields.show();
-                    if (tipoJoya === 'SET') {
-                        $setComponents.show();
-                    }
-                }
-
-                // --- LÓGICA DE CANTIDAD ACTUALIZADA ---
-                if (tipoCert === 'GC_SENCILLA' || tipoCert === 'GC_COMPLETA') {
-                    $gcContainer.show();
-                    if ($itemBlock.find('input[name^="cantidad_gc_group_"]:checked').val() === 'varios') {
-                        $variosContainer.show();
-                    }
-                } else if (tipoCert === 'ESCRITO') {
-                    $escritoContainer.show();
-                    if ($itemBlock.find('input[name^="cantidad_escrito_chk_"][value="varios"]').is(':checked')) {
-                        $variosContainer.show();
-                    }
-                } else if (tipoCert === 'DIAMANTE') {
-                    $diamanteContainer.show();
-                    if ($itemBlock.find('input[name^="cantidad_diamante_group_"]:checked').val() === 'varios') {
-                        $variosContainer.show();
-                    }
-                } else if (queEs === 'LOTE') {
-                    $variosContainer.show();
-                }
-            }
-        }
-
-        $itemBlock.on('change', 'select, input[type="radio"], input[type="checkbox"]', updateVisibility);
-        updateVisibility();
+    function showStep(stepNumber) {
+        itemWizard.querySelectorAll('.step-card').forEach(card => card.classList.remove('active'));
+        itemWizard.querySelector(`#step-${stepNumber}`).classList.add('active');
+        updateProgressBar(stepNumber);
     }
 
-    // --- Lógica para Fecha Sugerida ---
-    let debounceTimer;
+    function updateProgressBar(stepNumber) {
+        const percentage = (stepNumber / totalSteps) * 100;
+        progressBar.style.width = `${percentage}%`;
+        progressBar.textContent = `Paso ${stepNumber} de ${totalSteps}`;
+    }
 
-    function getCsrfToken() {
-        return $('input[name="csrfmiddlewaretoken"]').val();
+    function nextStep() {
+        let next = currentStep + 1;
+        if (document.getElementById('que_es_modal').value !== 'JOYA' && currentStep === 2) {
+            next = currentStep + 2; // Skip step 3 if not a jewel
+        }
+
+        if (next <= totalSteps) {
+            currentStep = next;
+            showStep(currentStep);
+        }
+    }
+
+    function prevStep() {
+        let prev = currentStep - 1;
+        if (document.getElementById('que_es_modal').value !== 'JOYA' && currentStep === 4) {
+            prev = currentStep - 2; // Skip step 3 if not a jewel
+        }
+
+        if (prev >= 1) {
+            currentStep = prev;
+            showStep(currentStep);
+        }
+    }
+
+    function resetWizard() {
+        currentStep = 1;
+        showStep(1);
+        document.getElementById('tipo_certificado_modal').value = '';
+        document.getElementById('que_es_modal').value = '';
+        document.getElementById('tipo_joya_modal').value = '';
+        document.getElementById('gema_principal_modal').value = '{{ gemas_principales.0 }}';
+        document.getElementById('cantidad_gemas_modal').value = '1';
+        document.getElementById('metal_modal').value = '';
+        document.getElementById('forma_gema_modal').value = '{{ formas_gema.0 }}';
+        document.getElementById('peso_gema_modal').value = '';
+        document.getElementById('comentarios_modal').value = '';
+    }
+
+    itemWizard.querySelectorAll('.next-step').forEach(button => {
+        button.addEventListener('click', nextStep);
+    });
+
+    itemWizard.querySelectorAll('.prev-step').forEach(button => {
+        button.addEventListener('click', prevStep);
+    });
+
+    itemWizard.querySelectorAll('.certificate-card').forEach(card => {
+        card.addEventListener('click', () => {
+            document.getElementById('tipo_certificado_modal').value = card.dataset.value;
+            nextStep();
+        });
+    });
+
+    itemWizard.querySelectorAll('#step-2 .btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            if (e.target.dataset.value) {
+                document.getElementById('que_es_modal').value = e.target.dataset.value;
+                nextStep();
+            }
+        });
+    });
+
+    itemWizard.querySelectorAll('#step-3 .btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            if (e.target.dataset.value) {
+                document.getElementById('tipo_joya_modal').value = e.target.dataset.value;
+                nextStep();
+            }
+        });
+    });
+
+    document.getElementById('add-item-to-order').addEventListener('click', function() {
+        const itemData = {
+            tipo_certificado: document.getElementById('tipo_certificado_modal').value,
+            que_es: document.getElementById('que_es_modal').value,
+            tipo_joya: document.getElementById('tipo_joya_modal').value,
+            gema_principal: document.getElementById('gema_principal_modal').value,
+            cantidad_gemas: document.getElementById('cantidad_gemas_modal').value,
+            metal: document.getElementById('metal_modal').value,
+            forma_gema: document.getElementById('forma_gema_modal').value,
+            peso_gema: document.getElementById('peso_gema_modal').value,
+            comentarios: document.getElementById('comentarios_modal').value,
+        };
+        items.push(itemData);
+        updateForm();
+
+        // Close modal and reset wizard
+        var modal = bootstrap.Modal.getInstance(document.getElementById('addItemModal'));
+        modal.hide();
+        resetWizard();
+    });
+
+    function updateForm() {
+        const hiddenInputsContainer = document.getElementById('hidden-inputs-container');
+        const summaryContainer = document.getElementById('items-summary-container');
+        hiddenInputsContainer.innerHTML = '';
+        summaryContainer.innerHTML = '';
+
+        items.forEach((item, index) => {
+            // Add hidden inputs
+            for (const [key, value] of Object.entries(item)) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = value;
+                hiddenInputsContainer.appendChild(input);
+            }
+            const variosInput = document.createElement('input');
+            variosInput.type = 'hidden';
+            variosInput.name = `cantidad_gemas_varios_${index + 1}`;
+            variosInput.value = item.cantidad_gemas;
+            hiddenInputsContainer.appendChild(variosInput);
+
+            // Add summary card
+            const summaryCard = document.createElement('div');
+            summaryCard.className = 'card mb-2';
+            summaryCard.innerHTML = `
+                <div class="card-body">
+                    <h6>Ítem ${index + 1}: ${item.gema_principal}</h6>
+                    <p class="mb-1">Certificado: ${item.tipo_certificado}, Tipo: ${item.que_es} ${item.tipo_joya ? '(' + item.tipo_joya + ')' : ''}</p>
+                    <small>Cantidad: ${item.cantidad_gemas}</small>
+                </div>
+            `;
+            summaryContainer.appendChild(summaryCard);
+        });
+        updateSuggestedDate();
     }
 
     async function updateSuggestedDate() {
-        const items = [];
-        $('.item-row').each(function() {
-            const $item = $(this);
-            const itemData = {
-                tipo_certificado: $item.find('.tipo-certificado-select').val(),
-                que_es: $item.find('.item-category-select').val(),
-                tipo_joya: $item.find('.tipo-joya-select').val(),
-            };
-            if (itemData.tipo_certificado && itemData.que_es) {
-                items.push(itemData);
-            }
-        });
+        const items_for_api = items.map(item => ({
+            tipo_certificado: item.tipo_certificado,
+            que_es: item.que_es,
+            tipo_joya: item.tipo_joya
+        }));
 
-        $('#fecha-sugerida-texto').text('Calculando...');
+        document.getElementById('fecha-sugerida-texto').textContent = 'Calculando...';
 
         try {
             const response = await fetch("{% url 'api_calcular_fecha_sugerida' %}", {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRFToken': getCsrfToken()
+                    'X-CSRFToken': '{{ csrf_token }}'
                 },
-                body: JSON.stringify({ items: items })
+                body: JSON.stringify({ items: items_for_api })
             });
-
-            if (!response.ok) throw new Error('Error en la respuesta del servidor');
-
             const data = await response.json();
-            $('#fecha-sugerida-texto').text(data.fecha_sugerida || 'N/A');
-
+            document.getElementById('fecha-sugerida-texto').textContent = data.fecha_sugerida || 'N/A';
         } catch (error) {
             console.error("Error al calcular fecha:", error);
-            $('#fecha-sugerida-texto').text('Error al calcular');
+            document.getElementById('fecha-sugerida-texto').textContent = 'Error al calcular';
         }
     }
 
-    function debounceUpdate() {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(updateSuggestedDate, 500);
-    }
+    const addItemModal = document.getElementById('addItemModal');
+    addItemModal.addEventListener('hidden.bs.modal', function (event) {
+        resetWizard();
+    })
 
-    itemsContainer.on('change', 'select', debounceUpdate);
-
-    $('#add-item').on('click', function() {
-        const template = document.getElementById('item-template').content.cloneNode(true);
-        const newItem = $(template.firstElementChild);
-        const newItemIndex = itemsContainer.find('.item-row').length + 1;
-
-        newItem.find('input[name^="componentes_set_"]').attr('name', `componentes_set_${newItemIndex}`);
-        newItem.find('input[name^="cantidad_gc_group_"]').attr('name', `cantidad_gc_group_${newItemIndex}`);
-        newItem.find('input[name^="cantidad_escrito_chk_"]').attr('name', `cantidad_escrito_chk_${newItemIndex}`);
-        newItem.find('input[name^="cantidad_diamante_group_"]').attr('name', `cantidad_diamante_group_${newItemIndex}`);
-        newItem.find('input[name="cantidad_gemas_varios"]').attr('name', `cantidad_gemas_varios_${newItemIndex}`);
-
-        itemsContainer.append(newItem);
-        initializeItemBlock(newItem);
-        debounceUpdate(); // Actualizar fecha al añadir
-    });
-
-    itemsContainer.on('click', '.remove-item-btn', function() {
-        $(this).closest('.item-row').remove();
-        debounceUpdate(); // Actualizar fecha al quitar
-    });
-
-    initializeItemBlock(itemsContainer.find('.item-row:first'));
-    updateSuggestedDate(); // Calcular al cargar la página
+    updateSuggestedDate();
 });
 </script>
 {% endblock %}
